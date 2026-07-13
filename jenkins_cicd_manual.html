@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jenkins Across the CI/CD Landscape — Install, Configure &amp; Integrate</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; line-height: 1.65; color: #2f2f2f; background: #f4f6f9; }
+  @media print { .sidebar, .no-print { display: none !important; } .main { margin-left: 0 !important; } .page { display: block !important; } }
+
+  code { background: #EFF3F8; border: 1px solid #DDEAF5; border-radius: 3px; padding: 1px 5px; font-family: 'SFMono-Regular', Consolas, Menlo, monospace; font-size: 12.5px; color: #C00000; }
+  strong { font-weight: 700; }
+  p { margin-bottom: 12px; }
+  ul, ol { margin: 0 0 14px 22px; }
+  li { margin-bottom: 6px; }
+
+  /* ---------- App shell ---------- */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 268px; flex-shrink: 0; background: #0e2434; color: #BDD7EE;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    border-right: 1px solid #1c3a4f;
+  }
+  .sidebar-brand { padding: 20px 20px 16px 20px; border-bottom: 1px solid #1c3a4f; }
+  .sidebar-brand-mark { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg,#00b2bd,#09c0a1); display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:13px; margin-bottom:10px; }
+  .sidebar-brand-title { font-size: 14.5px; font-weight: 700; color: #fff; line-height: 1.35; }
+  .sidebar-brand-sub { font-size: 11px; color: #7F9BAF; margin-top: 4px; }
+
+  .nav-group-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #5f7f92; padding: 18px 20px 8px 20px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px; cursor: pointer; font-size: 13px; color: #BDD7EE;
+    border-left: 3px solid transparent; transition: background .12s, border-color .12s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.05); }
+  .nav-item.active { background: rgba(0,178,189,0.14); border-left-color: #00b2bd; color: #fff; font-weight: 600; }
+  .nav-badge { width: 20px; height: 20px; border-radius: 5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:800; color:#fff; }
+  .nav-badge-install{ background:#00b2bd; }
+  .badge-github{background:#24292e;} .badge-gitlab{background:#e2431e;} .badge-bitbucket{background:#0052cc;}
+  .badge-docker{background:#0db7ed;} .badge-k8s{background:#326ce5;} .badge-azure{background:#0078d4;}
+  .badge-aws{background:#e8871a;} .badge-circleci{background:#000000;} .badge-sonar{background:#4e9bcd;}
+  .badge-nexus{background:#1b1e2b;} .badge-artifactory{background:#41bf47;} .badge-ts{background:#7a5cff;} .badge-ref{background:#607d8b;}
+
+  .main { flex: 1; min-width: 0; background: #fff; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    background: #183247; padding: 34px 48px; border-left: 6px solid #00b2bd;
+  }
+  .page-kicker { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #5EEAD4; margin-bottom: 8px; }
+  .page-title { font-size: 24px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 8px; }
+  .page-sub { font-size: 14px; color: #BDD7EE; }
+
+  .page-content { padding: 36px 48px 60px 48px; max-width: 880px; }
+
+  .tool-sub { font-size: 12.5px; font-weight: 700; color: #375623; text-transform: uppercase; letter-spacing: 0.5px; margin: 22px 0 8px 0; }
+
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; margin: 16px 0; }
+  .step-num { width: 30px; height: 30px; background: #183247; color: #5EEAD4; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .step-body { padding-top: 3px; min-width: 0; }
+  .step-body p { margin-bottom: 8px; }
+
+  .checkmark { background: #F0F7EE; border: 1px solid #C6DFBA; border-left: 3px solid #375623; border-radius: 4px; padding: 10px 14px; margin: 8px 0 4px 0; font-size: 13px; }
+  .checkmark strong { color: #375623; }
+
+  .callout { border-radius: 4px; padding: 14px 18px; margin: 18px 0; border-left: 4px solid; font-size: 13.5px; line-height: 1.6; }
+  .callout-blue  { background: #D6E4F0; border-color: #2E75B6; }
+  .callout-amber { background: #FFF2CC; border-color: #F0B30A; }
+  .callout-red   { background: #FCE4D6; border-color: #C00000; }
+  .callout-green { background: #E7F3EA; border-color: #2E9E5B; }
+  .callout strong { color: inherit; }
+  .callout-blue strong  { color: #183247; }
+  .callout-amber strong { color: #7B5800; }
+  .callout-red strong   { color: #C00000; }
+  .callout-green strong { color: #1E6B3E; }
+
+  .intro-box { background: #F5F8FC; border: 1px solid #DDEAF5; border-radius: 6px; padding: 16px 20px; margin: 0 0 22px 0; font-size: 13.5px; }
+  .intro-box strong { color: #183247; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 14px 0 22px 0; }
+  .data-table th { background: #183247; color: #fff; font-weight: 700; padding: 9px 12px; text-align: left; font-size: 11.5px; letter-spacing: 0.3px; }
+  .data-table td { padding: 8px 12px; border-bottom: 1px solid #DDEAF5; vertical-align: top; }
+  .data-table tr:nth-child(even) td { background: #F5F8FC; }
+
+  pre { background: #20242c; color: #e8ecf1; border-radius: 8px; padding: 16px 18px; overflow-x: auto; max-width: 100%; min-width: 0; font-family: 'SFMono-Regular', Consolas, Menlo, monospace; font-size: 11.5px; line-height: 1.6; margin: 0; white-space: pre-wrap; }
+  .code-wrap { position: relative; margin: 10px 0 16px 0; min-width: 0; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; background: #2E3B52; color: #BDD7EE; border: 1px solid #3E4E6B; border-radius: 4px; padding: 4px 10px; font-size: 11px; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; letter-spacing: 0.3px; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background 0.15s, color 0.15s; z-index: 2; }
+  .copy-btn:hover { background: #3E4E6B; color: #fff; }
+  .copy-btn:active { transform: scale(0.97); }
+  .copy-btn.copied { background: #2E9E5B; color: #fff; border-color: #2E9E5B; }
+  .copy-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .code-label { font-size: 11px; color: #7F7F7F; text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 0 -4px 0; }
+  hr.section-rule { border: none; border-top: 1px solid #DDEAF5; margin: 26px 0; }
+
+  /* OS toggle, used only inside the Install page */
+  .os-toggle-bar { display: flex; gap: 8px; align-items:center; padding: 12px 0; margin-bottom: 10px; }
+  .os-toggle-label { color:#7F7F7F; font-size:11.5px; text-transform:uppercase; letter-spacing:0.5px; margin-right:4px; }
+  .os-btn { background: transparent; border: 1px solid #B9CBDA; color: #183247; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight:600; cursor:pointer; transition: all .15s; }
+  .os-btn:hover { background: #EFF3F8; }
+  body.mode-mac #osBtnMac, body.mode-win #osBtnWin { background: #00b2bd; border-color:#00b2bd; color: #fff; }
+  body.mode-mac .win-only { display: none !important; }
+  body.mode-win .mac-only { display: none !important; }
+
+  .doc-footer { background: #F5F8FC; border-top: 2px solid #DDEAF5; padding: 16px 48px; font-size: 11.5px; color: #7F7F7F; }
+
+  @media (max-width: 860px) {
+    .sidebar { position: fixed; z-index: 20; transform: translateX(-100%); transition: transform .2s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .mobile-nav-toggle { display: inline-flex !important; }
+  }
+  .mobile-nav-toggle { display: none; }
+</style>
+</head>
+<body class="mode-mac">
+
+<div class="app">
+
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">JX</div>
+      <div class="sidebar-brand-title">Jenkins Across the CI/CD Landscape</div>
+      <div class="sidebar-brand-sub">Install once, connect anything</div>
+    </div>
+
+    <div class="nav-group-label">Getting Started</div>
+    <div class="nav-item active" data-page="install"><span class="nav-badge nav-badge-install">JK</span>Install Jenkins</div>
+
+    <div class="nav-group-label">Source Control Integrations</div>
+    <div class="nav-item" data-page="github"><span class="nav-badge badge-github">GH</span>GitHub</div>
+    <div class="nav-item" data-page="gitlab"><span class="nav-badge badge-gitlab">GL</span>GitLab</div>
+    <div class="nav-item" data-page="bitbucket"><span class="nav-badge badge-bitbucket">BB</span>Bitbucket</div>
+    <div class="nav-item" data-page="azure"><span class="nav-badge badge-azure">Az</span>Azure DevOps</div>
+
+    <div class="nav-group-label">Containers &amp; Compute</div>
+    <div class="nav-item" data-page="docker"><span class="nav-badge badge-docker">Dk</span>Docker</div>
+    <div class="nav-item" data-page="kubernetes"><span class="nav-badge badge-k8s">K8</span>Kubernetes</div>
+
+    <div class="nav-group-label">Cloud &amp; Alternate CI</div>
+    <div class="nav-item" data-page="aws"><span class="nav-badge badge-aws">AWS</span>AWS CodeBuild / CodePipeline</div>
+    <div class="nav-item" data-page="circleci"><span class="nav-badge badge-circleci">CCI</span>CircleCI</div>
+
+    <div class="nav-group-label">Quality &amp; Artifacts</div>
+    <div class="nav-item" data-page="sonarqube"><span class="nav-badge badge-sonar">SQ</span>SonarQube</div>
+    <div class="nav-item" data-page="artifacts"><span class="nav-badge badge-nexus">Nx</span>Nexus &amp; Artifactory</div>
+
+    <div class="nav-group-label">Help</div>
+    <div class="nav-item" data-page="troubleshooting"><span class="nav-badge badge-ts">!</span>Troubleshooting</div>
+    <div class="nav-item" data-page="reference"><span class="nav-badge badge-ref">Rf</span>Plugin Reference Table</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ============ INSTALL JENKINS ============ -->
+    <section class="page active" id="page-install">
+      <div class="page-header">
+        <div class="page-kicker">Getting Started</div>
+        <div class="page-title">Install Jenkins</div>
+        <div class="page-sub">One-time setup on macOS or Windows. Every integration tab in the sidebar builds on top of this.</div>
+      </div>
+      <div class="page-content">
+
+        <div class="intro-box"><strong>New to Jenkins?</strong> Jenkins is a self-hosted automation server: it watches for code changes and runs whatever build/test/deploy steps you define, every time. Think of it as a robot that repeats your build recipe exactly the same way, on demand, instead of you running it by hand. Everything below gets you a working Jenkins on your own machine; the sidebar tabs then connect it to whichever other tools you use.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">Before you start</h3>
+        <table class="data-table">
+          <thead><tr><th>Requirement</th><th>Minimum</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Java</td><td>Java 17</td><td>Java 21 also works on current Jenkins LTS. Use Eclipse Temurin or another OpenJDK build — Jenkins does not bundle its own JVM.</td></tr>
+            <tr><td>RAM</td><td>1 GB</td><td>4 GB+ once you're running real builds.</td></tr>
+            <tr><td>Disk</td><td>1 GB</td><td>10 GB+ recommended.</td></tr>
+            <tr><td>Network ports</td><td>8080</td><td>Default web UI port (changeable). Port 50000 only matters if you'll attach inbound/JNLP agents.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="os-toggle-bar no-print">
+          <span class="os-toggle-label">Show steps for:</span>
+          <button class="os-btn" id="osBtnMac" type="button">🍎 Mac</button>
+          <button class="os-btn" id="osBtnWin" type="button">🪟 Windows</button>
+        </div>
+
+        <h3 class="tool-sub">Step 1 — Install</h3>
+        <div class="mac-only">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install Homebrew if you don't already have it, then install Jenkins LTS:</p></div></div>
+          <pre>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+brew install jenkins-lts</pre>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><p>Start it as a background service (it will also relaunch automatically after a reboot or login):</p></div></div>
+          <pre>brew services start jenkins-lts</pre>
+          <div class="checkmark"><strong>Check:</strong> <code>brew services list</code> should show <code>jenkins-lts</code> as <code>started</code>.</div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><p>Open <code>http://localhost:8080</code> in a browser. Give it 20–30 seconds the first time.</p></div></div>
+          <div class="callout callout-amber"><strong>Rather not run it as a persistent background service yet?</strong> You can run the WAR file directly in a terminal window you keep open: <code>java -jar /opt/homebrew/opt/jenkins-lts/libexec/jenkins.war --httpPort=8080</code>. Good for a quick, throwaway local instance. Prefer a fully containerized setup instead of Homebrew? See the <strong>Docker</strong> tab in the sidebar.</div>
+        </div>
+        <div class="win-only">
+          <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install a JDK first — Jenkins won't run without one. Download Java 17 or 21 (the Temurin build is a safe default) and install it.</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-body"><p>Download the Windows <code>.msi</code> installer for the current Jenkins LTS release from the official Jenkins download page, then double-click it.</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-body"><p>Accept the license and keep (or change) the install folder.</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-body"><p>On <strong>Service Logon Credentials</strong>, choose <strong>Run service as local or domain user</strong> and click <strong>Test Credentials</strong>. Avoid <strong>LocalSystem</strong> outside of quick local testing — it hands Jenkins far more access to the machine than it needs.</p></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-body"><p>Set the port (default <code>8080</code>), point the wizard at your JDK folder, and click <strong>Install</strong>.</p></div></div>
+          <div class="callout callout-blue"><strong>Unattended/scripted install:</strong> <code>msiexec.exe /i "path\to\jenkins.msi" /qn /norestart</code> — applies every default value the interactive wizard would have asked about.</div>
+          <div class="step"><div class="step-num">6</div><div class="step-body"><p>Once the service is running, open <code>http://localhost:8080</code>.</p></div></div>
+        </div>
+
+        <h3 class="tool-sub">Step 2 — First login</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>The <strong>Unlock Jenkins</strong> page wants a one-time password Jenkins generated for itself. Retrieve it:</p></div></div>
+        <div class="mac-only"><pre>cat ~/.jenkins/secrets/initialAdminPassword</pre>
+        <p style="font-size:12.5px;color:#7F7F7F;">(The exact path is also printed to the terminal/log the first time Jenkins starts, in case your Homebrew setup places the home directory elsewhere.)</p></div>
+        <div class="win-only"><pre>type "C:\Program Files\Jenkins\secrets\initialAdminPassword"</pre></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>Paste it in, click <strong>Continue</strong>, then on <strong>Customize Jenkins</strong> choose <strong>Install suggested plugins</strong> — it covers Git, Pipeline, and credential handling, which every integration tab in this manual assumes you already have.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Create your first admin user, and on the final screen confirm the Jenkins URL — <code>http://localhost:8080/</code> is fine for local use; set it to a real hostname if other machines (webhooks, agents) need to reach this Jenkins.</p></div></div>
+        <div class="checkmark"><strong>You're done here.</strong> You should land on an empty Jenkins dashboard. Pick a sidebar tab on the left to connect a specific tool — nothing below requires reinstalling Jenkins.</div>
+
+        <h3 class="tool-sub">Baseline plugins worth having before you integrate anything</h3>
+        <p>Install these from <strong>Manage Jenkins → Plugins → Available plugins</strong> if "Install suggested plugins" didn't already cover them — nearly every tool tab assumes at least one:</p>
+        <table class="data-table">
+          <thead><tr><th>Plugin</th><th>Why you need it</th></tr></thead>
+          <tbody>
+            <tr><td><code>git</code></td><td>Lets Jenkins clone/fetch from any Git host — GitHub, GitLab, Bitbucket, and Azure Repos all sit on top of this.</td></tr>
+            <tr><td><code>workflow-aggregator</code> (Pipeline)</td><td>Declarative/scripted Jenkinsfile support. Every code sample in this manual assumes Pipeline, not the older Freestyle job type.</td></tr>
+            <tr><td><code>credentials-binding</code></td><td>Lets a Jenkinsfile pull a stored credential into an environment variable safely (<code>withCredentials</code>), instead of pasting secrets into scripts.</td></tr>
+            <tr><td><code>pipeline-utility-steps</code></td><td>Small but frequently needed — reading <code>pom.xml</code>, parsing JSON/YAML inside a pipeline (used in the Nexus/Artifactory tab).</td></tr>
+          </tbody>
+        </table>
+
+      </div>
+    </section>
+    <!-- ============ GITHUB ============ -->
+    <section class="page" id="page-github">
+      <div class="page-header">
+        <div class="page-kicker">Source Control</div>
+        <div class="page-title">GitHub</div>
+        <div class="page-sub">Trigger a Jenkins build the moment someone pushes or opens a pull request</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is GitHub, and why connect it?</strong> GitHub is the most widely used place to host Git repositories and collaborate through pull requests. If your project's code lives there, this page wires up GitHub so that a push (or a pull request) automatically starts a Jenkins build — no one has to remember to click "Build Now."</div>
+
+        <p>There are two ways they talk to each other: a push-triggered <strong>webhook</strong> (GitHub notifies Jenkins the instant something happens — fast, and the recommended approach) and the older <strong>polling</strong> model (Jenkins periodically asks "anything new?" — slower, but works even if GitHub can't reach your Jenkins).</p>
+
+        <h3 class="tool-sub" style="margin-top:0;">1. Install the plugin</h3>
+        <p><strong>Manage Jenkins → Plugins → Available</strong>, install <code>github</code> (shown as the "GitHub" plugin — sometimes referred to as "GitHub Integration Plugin"). This is what exposes the <code>/github-webhook/</code> endpoint and the <code>githubPush()</code> pipeline trigger.</p>
+
+        <h3 class="tool-sub">2. Create a GitHub token</h3>
+        <p>In GitHub: <strong>Settings → Developer settings → Personal access tokens</strong>. A <em>webhook</em> is just an HTTP callback GitHub fires on an event; a <em>personal access token (PAT)</em> is a password-like credential scoped to specific permissions, used here so Jenkins can authenticate back to GitHub. Fine-grained tokens are the current recommendation over the older "classic" tokens. Grant at minimum repository contents/read, and — if you want Jenkins to auto-manage webhooks instead of you creating them by hand — webhook administration too.</p>
+
+        <h3 class="tool-sub">3. Add the token to Jenkins</h3>
+        <p><strong>Manage Jenkins → Credentials → System → Global credentials</strong>, add a <strong>Secret text</strong> (or <strong>Username with password</strong>) credential holding the token. Then go to <strong>Manage Jenkins → System → GitHub</strong> and add a GitHub Server config referencing it. Click <strong>Test Connection</strong> to confirm it actually authenticates before moving on.</p>
+
+        <h3 class="tool-sub">4. Create the job</h3>
+        <p>A <strong>Multibranch Pipeline</strong> job (or a GitHub Organization folder, if you want every repo in an org auto-discovered) is the easiest starting point — it needs no per-branch trigger configuration. Point its Branch Source at the repository, using the credential from step 3.</p>
+        <p>If you're using a plain single-branch Pipeline job instead, tick <strong>GitHub hook trigger for GITScm polling</strong> under Build Triggers, or add the trigger directly in the Jenkinsfile:</p>
+        <div class="code-label">Jenkinsfile</div>
+        <pre>pipeline {
+  agent any
+  triggers {
+    githubPush()
+  }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Build')    { steps { sh 'make build' } }
+    stage('Test')     { steps { sh 'make test' } }
+  }
+}</pre>
+
+        <h3 class="tool-sub">5. Add the webhook on GitHub</h3>
+        <p>Repository (or Organization) → <strong>Settings → Webhooks → Add webhook</strong>:</p>
+        <ul>
+          <li><strong>Payload URL:</strong> <code>https://&lt;your-jenkins&gt;/github-webhook/</code> — the trailing slash matters.</li>
+          <li><strong>Content type:</strong> <code>application/json</code></li>
+          <li><strong>Events:</strong> at minimum <em>Pushes</em>; add <em>Pull requests</em> if you also want PR-triggered builds.</li>
+        </ul>
+        <p>Click <strong>Add webhook</strong>, then push a small test commit and check <strong>Recent Deliveries</strong> on the webhook page — a <code>200</code> response confirms Jenkins accepted it.</p>
+
+        <div class="callout callout-red"><strong>The classic "403 No valid crumb" error.</strong> This happens when something tries to invoke the job via <strong>Trigger builds remotely</strong> (a generic, token-based URL meant for scripts) instead of the GitHub-specific hook path. For GitHub, always use the <code>github-webhook/</code> endpoint plus the <strong>GitHub hook trigger for GITScm polling</strong> checkbox — never the generic remote-trigger URL.</div>
+      </div>
+    </section>
+
+    <!-- ============ GITLAB ============ -->
+    <section class="page" id="page-gitlab">
+      <div class="page-header">
+        <div class="page-kicker">Source Control</div>
+        <div class="page-title">GitLab</div>
+        <div class="page-sub">Keep using Jenkins as your build runner while code lives in GitLab</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is GitLab, and why pair it with Jenkins?</strong> GitLab is a Git hosting platform that also ships its own built-in CI/CD (GitLab CI). This page is for teams whose code lives in GitLab but who want Jenkins to actually run the build — usually because of existing Jenkins pipelines or plugins they're not ready to leave behind, or because they're mid-migration in one direction or the other.</div>
+
+        <p>One thing worth knowing up front: this connection is one-directional as a webhook. It triggers a <em>Jenkins</em> build when something happens in GitLab. It does not let Jenkins kick off a native GitLab CI/CD pipeline — that's a separate, unrelated call to GitLab's own pipeline-trigger API token, only relevant if you specifically need it.</p>
+
+        <h3 class="tool-sub">1. Install the plugin</h3>
+        <p><strong>Manage Jenkins → Plugins → Available</strong>, install <code>gitlab-plugin</code> (listed simply as "GitLab").</p>
+
+        <h3 class="tool-sub">2. Create a GitLab access token</h3>
+        <p>In GitLab, a personal, project, or group access token all work — a project-scoped token is easiest to reason about later if you ever need to revoke just this one integration without affecting anything else. Set its scope to <strong>api</strong>.</p>
+
+        <h3 class="tool-sub">3. Wire the token into Jenkins</h3>
+        <p><strong>Manage Jenkins → System → GitLab</strong> section: add the GitLab host URL, then click <strong>Add → Jenkins Credential Provider</strong>, choosing <strong>GitLab API token</strong> as the credential kind, and paste in the value. Click <strong>Test Connection</strong>.</p>
+
+        <h3 class="tool-sub">4. Configure the job</h3>
+        <p>In the job's <strong>Build Triggers</strong>, tick <strong>Build when a change is pushed to GitLab</strong>. Click <strong>Advanced</strong> and <strong>Generate</strong> a secret token — copy it, you'll paste it into GitLab in the next step. Add <strong>Publish build status to GitLab commit</strong> as a post-build action (Freestyle jobs), or use the <code>updateGitlabCommitStatus</code> step in a Pipeline, so pass/fail actually shows up on GitLab merge requests instead of leaving them stuck on "pending."</p>
+
+        <h3 class="tool-sub">5. Add the webhook on GitLab</h3>
+        <p>Project → <strong>Settings → Webhooks</strong>: URL is <code>https://&lt;jenkins&gt;/project/&lt;job-name&gt;</code>, paste the secret token from step 4 into <strong>Secret Token</strong>, select <em>Push events</em> and/or <em>Merge request events</em>, then <strong>Add webhook</strong> and click <strong>Test</strong>.</p>
+
+        <div class="callout callout-blue"><strong>Multibranch Pipeline note.</strong> Multibranch jobs skip the per-job trigger checkbox entirely — just point the webhook at the project's generic webhook URL, and GitLab's push kicks off branch indexing; Jenkins decides which branches actually need a fresh build.</div>
+        <div class="callout callout-amber"><strong>Seeing "Could not connect to the CI server" on a GitLab merge request widget?</strong> That almost always means Jenkins never called back GitLab's Commit Status API. Double-check the post-build "Publish build status to GitLab" step (or <code>updateGitlabCommitStatus</code>) is actually present, and increase GitLab's webhook timeout (default 10 seconds, self-managed only) if your job takes a moment to start.</div>
+      </div>
+    </section>
+
+    <!-- ============ BITBUCKET ============ -->
+    <section class="page" id="page-bitbucket">
+      <div class="page-header">
+        <div class="page-kicker">Source Control</div>
+        <div class="page-title">Bitbucket</div>
+        <div class="page-sub">Cloud and Server/Data Center use different plugins — pick the right one for your setup</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is Bitbucket?</strong> Bitbucket is Atlassian's Git hosting product. It comes in two flavors that matter here: <strong>Bitbucket Cloud</strong> (the SaaS product at bitbucket.org) and <strong>Bitbucket Server / Data Center</strong> (self-hosted). They use different Jenkins plugins, so check which one you actually have before following steps.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">Bitbucket Cloud (bitbucket.org)</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install the <code>bitbucket</code> plugin (<strong>Manage Jenkins → Plugins → Available</strong>, search "Bitbucket").</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>In the job, tick <strong>Build when a change is pushed to BitBucket</strong> under Build Triggers.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>In the Bitbucket repository: <strong>Repository settings → Webhooks → Add webhook</strong>, URL <code>https://&lt;jenkins&gt;/bitbucket-hook/</code> — the trailing slash is required. No credentials are needed for this basic push notification.</p></div></div>
+        <p>For a <strong>Multibranch Pipeline</strong> job backed by Bitbucket Cloud, also configure <strong>Scan Multibranch Pipeline Triggers</strong> so the webhook actually has something to notify.</p>
+
+        <h3 class="tool-sub">Bitbucket Server / Data Center (self-managed)</h3>
+        <p>Self-managed Bitbucket has its own purpose-built plugin — <strong>Bitbucket Server Integration</strong> — that does more than the Cloud plugin: it auto-creates webhooks for you, adds a dedicated Bitbucket Server SCM source, and pushes build status/test summaries directly into the Bitbucket UI.</p>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install <code>atlassian-bitbucket-server-integration</code>.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>Create a new Pipeline job, choose <strong>Bitbucket Server</strong> as the SCM, and select/enter your server and repository. A Jenkinsfile is required for this SCM type — scripted Freestyle build steps aren't supported here.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Under Build Triggers choose <strong>Bitbucket webhook trigger</strong>, and pick either <em>All pushes</em> or <em>Pull request opened / source branch updated</em>. Saving the job auto-creates the webhook on the Bitbucket Server side for you — no manual webhook step needed.</p></div></div>
+        <div class="callout callout-blue"><strong>Worth doing on Bitbucket 7.4+:</strong> register an Application Link (<strong>Manage Jenkins → Manage Bitbucket Server consumers → Register new consumer</strong>, with a consumer key + shared secret). It unlocks richer inline build status and direct links from Bitbucket back to the exact Jenkins console log for that build.</div>
+      </div>
+    </section>
+
+    <!-- ============ AZURE DEVOPS ============ -->
+    <section class="page" id="page-azure">
+      <div class="page-header">
+        <div class="page-kicker">Source Control</div>
+        <div class="page-title">Azure DevOps</div>
+        <div class="page-sub">Microsoft's repo, boards, and pipelines suite — three ways to connect it to Jenkins</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is Azure DevOps?</strong> Azure DevOps is Microsoft's all-in-one suite for source control (Azure Repos), work item tracking (Boards), and its own pipelines. Plenty of teams use Azure Repos for code while keeping Jenkins as the actual build system — this page covers both directions plus a plugin-free fallback.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">A. Azure DevOps triggers a Jenkins build (service hook)</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>In Jenkins, generate an API token for the account Azure DevOps will authenticate as: click your username → <strong>Configure → API Token → Add new token</strong>. Copy it — this is the "password" Azure DevOps will use.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>In Azure DevOps: <strong>Project settings → Service hooks → Create subscription → Jenkins</strong>. Pick a trigger event — <em>Code pushed</em>, <em>Build completed</em>, or <em>Pull request merged</em> are the three Jenkins supports.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>On the Action screen, supply the Jenkins base URL, the Jenkins username, and the API token from step 1, then pick the job to trigger. Click <strong>Test</strong>, then <strong>Finish</strong>.</p></div></div>
+        <div class="callout callout-blue"><strong>Firewall reminder.</strong> Azure DevOps' service calls out to your Jenkins server over the public internet (or your private network path) — make sure inbound access on your Jenkins port is actually open to it, not only to your office network.</div>
+
+        <h3 class="tool-sub">B. Jenkins job nested inside an Azure Pipeline</h3>
+        <p>Useful when you want traceability all the way from an Azure Boards work item through to a Jenkins-built artifact. In Azure DevOps: <strong>Project settings → Service connections → New service connection → Jenkins</strong>, providing the Jenkins server URL and the same username/API-token pair as above. Your Azure Pipeline can then use the <strong>Queue Jenkins Job</strong> task to kick off that job, wait on it, and download its artifacts afterward.</p>
+
+        <h3 class="tool-sub">C. Generic Webhook Trigger (skip Azure-specific setup entirely)</h3>
+        <p>If you'd rather not lean on Azure DevOps' first-party Jenkins service hook, the <code>generic-webhook-trigger</code> plugin accepts any JSON-emitting webhook — Azure DevOps included. Point the Azure DevOps service hook's URL field at:</p>
+        <pre>http://&lt;jenkins&gt;/generic-webhook-trigger/invoke/</pre>
+        <p>the trailing slash after <code>invoke</code> is required. This same plugin is worth knowing about for any other webhook source that doesn't have (or you don't want) a dedicated Jenkins plugin.</p>
+
+        <h3 class="tool-sub">Pulling code from Azure Repos Git</h3>
+        <p>Azure Repos Git is plain Git under the hood, so the standard <code>git</code> plugin works with no special integration. Create a Personal Access Token in Azure DevOps (<strong>User settings → Personal access tokens</strong>, <em>Code: Read</em> scope at minimum), add it in Jenkins as a <strong>Username with password</strong> credential (the PAT goes in the password field), and use the repo's clone URL in your job's Source Code Management section.</p>
+      </div>
+    </section>
+    <!-- ============ DOCKER ============ -->
+    <section class="page" id="page-docker">
+      <div class="page-header">
+        <div class="page-kicker">Containers &amp; Compute</div>
+        <div class="page-title">Docker</div>
+        <div class="page-sub">Two separate use cases: running Jenkins itself in Docker, and building/using Docker images from a Jenkinsfile</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is Docker?</strong> Docker packages an application and everything it needs to run — libraries, runtime, configuration — into a portable "container image" that behaves the same on any machine. Jenkins can both run inside a Docker container itself, and separately use Docker to build, test, or ship your own project's images. This page covers both, since they're often confused for the same thing.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">A. Running Jenkins in a Docker container</h3>
+        <div class="code-label">Terminal — quick start</div>
+        <pre>docker volume create jenkins_home
+
+docker run -d --name jenkins \
+  -p 8080:8080 -p 50000:50000 \
+  -v jenkins_home:/var/jenkins_home \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  jenkins/jenkins:lts</pre>
+        <p>Mounting the host's <code>docker.sock</code> lets the Jenkins container issue Docker commands using the host's own Docker daemon, without needing "Docker-in-Docker." Retrieve the initial admin password the same way as a normal install, just through <code>docker exec</code>:</p>
+        <pre>docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword</pre>
+        <div class="callout callout-red"><strong>Security trade-off, stated plainly.</strong> Mounting <code>/var/run/docker.sock</code> gives anything running in that container the same power as root on the host — Docker doesn't sandbox against its own socket. It's the standard, pragmatic approach for a single-tenant CI box, but avoid it on a controller other people can push arbitrary, unreviewed Jenkinsfiles to.</div>
+
+        <h3 class="tool-sub">B. Building &amp; using Docker images from a Jenkinsfile</h3>
+        <p>Install the <code>docker-workflow</code> plugin ("Docker Pipeline") — it adds a global <code>docker</code> variable usable in any Pipeline script. If the Jenkins agent runs the classic way (not itself inside a container), also add the <code>jenkins</code> user to the host's <code>docker</code> group: <code>sudo usermod -aG docker jenkins</code>, then restart the Jenkins service.</p>
+        <div class="code-label">Jenkinsfile — run the whole build inside an image</div>
+        <pre>pipeline {
+  agent { docker { image 'maven:3.9-eclipse-temurin-21' args '-v $HOME/.m2:/root/.m2' } }
+  stages {
+    stage('Build') { steps { sh 'mvn -B clean package' } }
+  }
+}</pre>
+        <div class="code-label">Jenkinsfile — build and push a custom image</div>
+        <pre>pipeline {
+  agent any
+  environment { REGISTRY = 'registry.example.com'; IMAGE = 'myapp' }
+  stages {
+    stage('Build image') {
+      steps {
+        script {
+          dockerImage = docker.build("${REGISTRY}/${IMAGE}:${env.BUILD_NUMBER}")
+        }
+      }
+    }
+    stage('Push') {
+      steps {
+        script {
+          docker.withRegistry("https://${REGISTRY}", 'docker-registry-creds') {
+            dockerImage.push()
+          }
+        }
+      }
+    }
+  }
+}</pre>
+        <p>For a fleet of Docker hosts instead of one local daemon, use the separate <code>docker-plugin</code> ("Docker" cloud plugin — a different plugin than Docker Pipeline, despite the similar name) under <strong>Manage Jenkins → Clouds → Add a new cloud → Docker</strong>. It provisions a fresh container as a disposable agent for each build and removes it afterward, with no Jenkinsfile changes required.</p>
+      </div>
+    </section>
+
+    <!-- ============ KUBERNETES ============ -->
+    <section class="page" id="page-kubernetes">
+      <div class="page-header">
+        <div class="page-kicker">Containers &amp; Compute</div>
+        <div class="page-title">Kubernetes</div>
+        <div class="page-sub">Dynamic, disposable Jenkins agents provisioned as Kubernetes pods</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is Kubernetes?</strong> Kubernetes is a system for running containers at scale across a cluster of machines, handling scheduling, scaling, and recovery for you. Instead of keeping a fixed pool of build servers sitting idle most of the day, Jenkins can ask Kubernetes to spin up a temporary container ("pod") to run each individual build, then throw it away the moment the build finishes.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">1. Install &amp; configure the cloud</h3>
+        <p>Install the <code>kubernetes</code> plugin, then go to <strong>Manage Jenkins → Manage Nodes and Clouds → Configure Clouds → Add a new cloud → Kubernetes</strong>.</p>
+        <ul>
+          <li><strong>Jenkins running inside the cluster:</strong> leave <strong>Kubernetes URL</strong> blank — the plugin auto-discovers in-cluster credentials via the pod's own service account.</li>
+          <li><strong>Jenkins running outside the cluster:</strong> set the API server URL explicitly, and add a kubeconfig file as a Jenkins <strong>Secret file</strong> credential, referenced from the cloud config.</li>
+        </ul>
+        <p>Click <strong>Test Connection</strong> before saving.</p>
+
+        <h3 class="tool-sub">2. Define a Pod Template</h3>
+        <p>A Pod Template needs a <strong>label</strong> (whatever a job's <code>agent { label '…' }</code> or <code>node('…')</code> refers to) and at least one container. The agent's own container defaults to the name <code>jnlp</code> — you add further containers alongside it (e.g. <code>maven</code>, <code>kubectl</code>, a Docker-in-Docker sidecar) for whatever your build actually needs.</p>
+        <div class="callout callout-blue"><strong>UI-defined templates vs. inline <code>podTemplate</code>.</strong> Defining templates in the global cloud config mainly helps when migrating a large batch of existing Freestyle jobs without touching them. For anything new, define the pod inline with the <code>podTemplate</code> pipeline step instead — it exists only for the duration of that one pipeline run and needs no global Jenkins configuration per project.</div>
+        <div class="code-label">Jenkinsfile — inline pod template with two containers</div>
+        <pre>podTemplate(containers: [
+  containerTemplate(name: 'maven', image: 'maven:3.9-eclipse-temurin-17', command: 'sleep', args: '99999'),
+  containerTemplate(name: 'kubectl', image: 'bitnami/kubectl:latest', command: 'sleep', args: '99999')
+]) {
+  node(POD_LABEL) {
+    stage('Build') {
+      container('maven') { sh 'mvn -B clean package' }
+    }
+    stage('Deploy') {
+      container('kubectl') { sh 'kubectl apply -f k8s/deployment.yaml' }
+    }
+  }
+}</pre>
+        <p>For Docker-image builds inside a Kubernetes agent, add a container running <code>docker:dind</code> with <code>privileged: true</code> — the same docker-in-docker pattern described on the <strong>Docker</strong> tab.</p>
+      </div>
+    </section>
+    <!-- ============ AWS ============ -->
+    <section class="page" id="page-aws">
+      <div class="page-header">
+        <div class="page-kicker">Cloud &amp; Alternate CI</div>
+        <div class="page-title">AWS CodeBuild &amp; CodePipeline</div>
+        <div class="page-sub">Two distinct AWS services, two distinct plugins, two distinct roles Jenkins can play</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What are CodeBuild and CodePipeline?</strong> <strong>CodeBuild</strong> is Amazon's managed build service — it runs your build in a disposable, AWS-managed container so you don't have to provision or patch build servers yourself. <strong>CodePipeline</strong> is Amazon's release-orchestration service, chaining together source, build, test, and deploy stages. Jenkins can plug into either one, but the two integrations are unrelated to each other and use separate plugins.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">A. AWS CodeBuild — offload a build step, Jenkins stays the orchestrator</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>In IAM, create a user with <strong>programmatic access</strong> and attach a policy scoped to CodeBuild (<code>codebuild:StartBuild</code>, <code>codebuild:BatchGetBuilds</code>, plus S3/logs access if your buildspec needs it).</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>Create the CodeBuild project itself in the AWS console (region, environment image, optional VPC config, optional S3 source if your repo host isn't natively supported by CodeBuild).</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Install the <code>aws-codebuild</code> plugin in Jenkins. Add the IAM user's access/secret key as a Jenkins credential of type <strong>CodeBuild Credentials</strong> — or, if Jenkins runs on an EC2 instance with an instance profile attached, leave the keys blank and the plugin falls back to the default AWS credentials chain automatically (the preferred approach).</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><p>In the job: <strong>Add build step → Run build on AWS CodeBuild</strong>, fill in Region, Credentials, and Project Name, then choose <strong>Use Jenkins source</strong> (Jenkins hands CodeBuild the checked-out workspace) or <strong>Use Project source</strong> (CodeBuild pulls from whatever source the CodeBuild project is already configured with).</p></div></div>
+        <div class="code-label">Jenkinsfile equivalent (via the Pipeline Syntax snippet generator)</div>
+        <pre>awsCodeBuild projectName: 'my-project',
+             credentialsType: 'keys',
+             region: 'us-west-2',
+             sourceControlType: 'jenkins'</pre>
+
+        <h3 class="tool-sub">B. AWS CodePipeline — Jenkins as a custom build/test provider inside a pipeline</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install the <code>aws-codepipeline</code> plugin.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>In the job's Source Code Management, choose <strong>AWS CodePipeline</strong>. Under <strong>Advanced</strong>, set a <strong>Provider</strong> name — a unique label CodePipeline shows when you add this Jenkins job as an action later.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>CodePipeline can't push directly to Jenkins the way a webhook does, so Build Triggers must use <strong>Poll SCM</strong> with a schedule (for example <code>* * * * *</code> to check every minute).</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><p>Add <strong>AWS CodePipeline Publisher</strong> as a post-build action so your build output flows back into the pipeline's artifact store.</p></div></div>
+        <div class="callout callout-green"><strong>IAM best practice, either direction.</strong> When Jenkins runs on EC2, use an attached instance role rather than long-lived access keys — both plugins fall back to it automatically whenever explicit keys are left blank.</div>
+      </div>
+    </section>
+
+    <!-- ============ CIRCLECI ============ -->
+    <section class="page" id="page-circleci">
+      <div class="page-header">
+        <div class="page-kicker">Cloud &amp; Alternate CI</div>
+        <div class="page-title">CircleCI</div>
+        <div class="page-sub">No dedicated plugin exists — this is API-to-API interoperability, not a webhook integration</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is CircleCI?</strong> CircleCI is a cloud CI/CD platform — many teams use it as a full alternative to Jenkins rather than alongside it. Because both tools are complete pipeline orchestrators in their own right (unlike GitHub or Bitbucket, which are source-control hosts Jenkins simply pulls from), there's no first-party plugin connecting them. If you need one to trigger the other — commonly during a migration, or when a monorepo is split across both — you wire it up yourself via each product's REST API.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">A. Trigger a CircleCI pipeline from a Jenkinsfile</h3>
+        <p>Get a personal API token from CircleCI (<strong>User settings → Personal API Tokens</strong>) and store it as a Jenkins <strong>Secret text</strong> credential. Then call CircleCI's v2 pipeline endpoint from a stage:</p>
+        <pre>pipeline {
+  agent any
+  stages {
+    stage('Trigger CircleCI') {
+      steps {
+        withCredentials([string(credentialsId: 'circleci-token', variable: 'CIRCLE_TOKEN')]) {
+          sh '''
+            curl --request POST \
+              --url https://circleci.com/api/v2/project/gh/YOUR_ORG/YOUR_REPO/pipeline \
+              --header "Circle-Token: $CIRCLE_TOKEN" \
+              --header "content-type: application/json" \
+              --data '{"branch":"main"}'
+          '''
+        }
+      }
+    }
+  }
+}</pre>
+        <p>Swap in the <code>httpRequest</code> pipeline step instead of shelling out to <code>curl</code> if you'd rather stay in Groovy — both hit the same endpoint.</p>
+
+        <h3 class="tool-sub">B. Trigger a Jenkins job from a CircleCI config</h3>
+        <p>Create a Jenkins API token for a service account, then add a job step in <code>.circleci/config.yml</code>:</p>
+        <pre>jobs:
+  trigger-jenkins:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - run:
+          name: Trigger Jenkins job
+          command: |
+            curl -X POST "https://&lt;jenkins&gt;/job/&lt;job-name&gt;/build?token=$JENKINS_TRIGGER_TOKEN" \
+              --user "$JENKINS_USER:$JENKINS_API_TOKEN"</pre>
+        <p>This relies on the job having <strong>Trigger builds remotely (e.g., from scripts)</strong> enabled under Build Triggers, with its own authentication token set. Store the CircleCI-side values as a CircleCI context or project environment variable — never inline in the YAML file itself.</p>
+
+        <div class="callout callout-amber"><strong>Not a webhook relationship.</strong> Because no plugin glues these together, nothing here auto-reports status both ways — if you want CircleCI's result reflected back in the Jenkins build (or vice versa), that's a second API call you write yourself, typically in a <code>post</code> block.</div>
+      </div>
+    </section>
+    <!-- ============ SONARQUBE ============ -->
+    <section class="page" id="page-sonarqube">
+      <div class="page-header">
+        <div class="page-kicker">Quality &amp; Artifacts</div>
+        <div class="page-title">SonarQube</div>
+        <div class="page-sub">Gate a build on code quality — Jenkins runs the scan, SonarQube reports back the verdict</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What is SonarQube?</strong> SonarQube is a static code analysis server — it scores your codebase against rules for bugs, security vulnerabilities, code smells, and test coverage, then rolls that up into a pass/fail "Quality Gate." Connecting it to Jenkins means a build can automatically stop if the code doesn't meet your bar, instead of relying on someone remembering to check a dashboard.</div>
+
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install <strong>SonarQube Scanner for Jenkins</strong> (plugin id <code>sonar</code>) — it bundles the <code>withSonarQubeEnv</code> and <code>waitForQualityGate</code> pipeline steps you'll use below.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>In SonarQube: <strong>My Account → Security → Generate Token</strong>. Store it in Jenkins as a <strong>Secret text</strong> credential.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p><strong>Manage Jenkins → System → SonarQube servers</strong>: click <strong>Add SonarQube</strong>, give it a name, the server URL, and the token credential from step 2.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><p><strong>Manage Jenkins → Global Tool Configuration → SonarScanner</strong>: add an installation, either pointing at an existing scanner CLI install or letting Jenkins auto-install it for you.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-body"><p>In SonarQube: <strong>Administration → Webhooks → Create</strong>, name it "Jenkins", URL <code>http://&lt;jenkins&gt;/sonarqube-webhook/</code> — again, the trailing slash is mandatory. This is what lets <code>waitForQualityGate</code> get a real, immediate answer instead of polling in a loop.</p></div></div>
+
+        <div class="code-label">Jenkinsfile</div>
+        <pre>pipeline {
+  agent any
+  stages {
+    stage('Build & SonarQube analysis') {
+      steps {
+        withSonarQubeEnv('My SonarQube Server') {
+          sh 'mvn clean verify sonar:sonar'
+        }
+      }
+    }
+    stage('Quality Gate') {
+      steps {
+        timeout(time: 1, unit: 'HOURS') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+  }
+}</pre>
+        <div class="callout callout-green"><strong>Why a webhook instead of polling.</strong> <code>waitForQualityGate</code> doesn't occupy a Jenkins executor while it waits — it's a lightweight, restart-safe callback. Polling SonarQube's API in a loop would work too, but it burns an executor the whole time and doesn't survive a Jenkins restart mid-wait the same way.</div>
+      </div>
+    </section>
+
+    <!-- ============ NEXUS / ARTIFACTORY ============ -->
+    <section class="page" id="page-artifacts">
+      <div class="page-header">
+        <div class="page-kicker">Quality &amp; Artifacts</div>
+        <div class="page-title">Nexus Repository &amp; JFrog Artifactory</div>
+        <div class="page-sub">Publish your build's compiled output somewhere other systems can reliably pull it from</div>
+      </div>
+      <div class="page-content">
+        <div class="intro-box"><strong>What are these, and why do I need one?</strong> Nexus Repository and JFrog Artifactory are both "artifact repository managers" — a place to publish the compiled output of a build (JARs, npm packages, Docker images, and so on) with proper versioning, so other systems can pull an exact, reproducible copy later instead of rebuilding from source every time. They serve the same core purpose; which one you use is usually already decided by your organization. Steps for both are below.</div>
+
+        <h3 class="tool-sub" style="margin-top:0;">Nexus Repository</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>In Nexus, create a hosted repository (e.g. Maven2 hosted) with <strong>Deployment policy: Allow redeploy</strong> if you'll be overwriting snapshot builds. Create a user with a role scoped to just that repository — avoid handing Jenkins a full <code>nx-admin</code> account if you can help it.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>Install the <code>nexus-artifact-uploader</code> plugin, plus <code>pipeline-utility-steps</code> if you want to read values (like the version number) straight out of <code>pom.xml</code> automatically.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><p>Add the Nexus user's username/password as a Jenkins credential.</p></div></div>
+        <div class="code-label">Jenkinsfile</div>
+        <pre>pipeline {
+  agent any
+  stages {
+    stage('Build') { steps { sh 'mvn -B clean package' } }
+    stage('Publish to Nexus') {
+      steps {
+        script {
+          def pom = readMavenPom file: 'pom.xml'
+          nexusArtifactUploader(
+            nexusVersion: 'nexus3',
+            protocol: 'https',
+            nexusUrl: 'nexus.example.com',
+            repository: 'releases',
+            credentialsId: 'nexus-credentials',
+            groupId: pom.groupId,
+            version: pom.version,
+            artifacts: [
+              [artifactId: pom.artifactId, classifier: '', file: "target/${pom.artifactId}-${pom.version}.jar", type: 'jar']
+            ]
+          )
+        }
+      }
+    }
+  }
+}</pre>
+
+        <h3 class="tool-sub">JFrog Artifactory</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-body"><p>Install the <code>artifactory</code> plugin. <strong>Manage Jenkins → System → JFrog Platform</strong>, add your Artifactory server URL and a credential.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><p>In Artifactory, create a local repository (e.g. a Maven local repo) and a user scoped to it — same principle as the Nexus step above.</p></div></div>
+        <div class="code-label">Jenkinsfile</div>
+        <pre>node {
+  def server = Artifactory.server 'JFrog Artifactory'
+  def rtMaven = Artifactory.newMavenBuild()
+  def buildInfo
+
+  stage('Checkout') { checkout scm }
+  stage('Build') {
+    rtMaven.tool = 'M3'
+    rtMaven.deployer releaseRepo: 'releases-local', server: server
+    buildInfo = Artifactory.newBuildInfo()
+    rtMaven.run pom: 'pom.xml', goals: 'clean install', buildInfo: buildInfo
+    server.publishBuildInfo buildInfo
+  }
+}</pre>
+
+        <table class="data-table">
+          <thead><tr><th></th><th>Nexus Repository</th><th>JFrog Artifactory</th></tr></thead>
+          <tbody>
+            <tr><td>Open-source tier</td><td>Nexus Repository OSS — solid Maven/npm/Docker/PyPI support</td><td>JFrog Artifactory OSS — narrower format support than the paid tier</td></tr>
+            <tr><td>Typical fit</td><td>Java/Maven-centric teams already standardized on Jenkins</td><td>Polyglot orgs wanting one universal repo across many languages, plus supply-chain/security add-ons (Xray)</td></tr>
+            <tr><td>Jenkins plugin depth</td><td>Straightforward uploader step, minimal ceremony</td><td>Richer build-info object model — tracks the full dependency graph per build, not just the final artifact</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ TROUBLESHOOTING ============ -->
+    <section class="page" id="page-troubleshooting">
+      <div class="page-header">
+        <div class="page-kicker">Help</div>
+        <div class="page-title">Troubleshooting</div>
+        <div class="page-sub">The errors that show up across almost every integration in this manual</div>
+      </div>
+      <div class="page-content">
+        <table class="data-table">
+          <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td><code>403 No valid crumb was included in the request</code></td><td>Something tried to hit the generic remote-trigger URL instead of a source-specific webhook endpoint</td><td>Use the tool's dedicated endpoint (<code>/github-webhook/</code>, <code>/bitbucket-hook/</code>, <code>/project/&lt;job&gt;</code> for GitLab) and its matching trigger checkbox, not "Trigger builds remotely"</td></tr>
+            <tr><td>Webhook shows <code>404</code> in the source tool's delivery log</td><td>Missing trailing slash on the payload URL</td><td>GitHub, Bitbucket, and SonarQube webhook URLs all require the trailing <code>/</code></td></tr>
+            <tr><td><code>docker: permission denied while trying to connect to the Docker daemon socket</code></td><td>The <code>jenkins</code> user isn't in the host's <code>docker</code> group</td><td><code>sudo usermod -aG docker jenkins</code> then restart the Jenkins service</td></tr>
+            <tr><td>Kubernetes cloud "Test Connection" fails</td><td>Wrong API server URL, or a kubeconfig credential that isn't a Secret File type</td><td>Confirm the credential type is <strong>Secret file</strong> holding the full kubeconfig, and that the API server is reachable from the Jenkins controller's network</td></tr>
+            <tr><td>GitLab MR widget stuck on "Could not connect to CI server"</td><td>Jenkins never called back GitLab's Commit Status API</td><td>Add the <strong>Publish build status to GitLab commit</strong> post-build action (Freestyle) or <code>updateGitlabCommitStatus</code> step (Pipeline)</td></tr>
+            <tr><td><code>waitForQualityGate</code> hangs until timeout</td><td>SonarQube webhook never configured, or pointed at the wrong Jenkins URL</td><td>Re-check <strong>Administration → Webhooks</strong> in SonarQube points at <code>/sonarqube-webhook/</code> on the exact host Jenkins is reachable at</td></tr>
+            <tr><td>AWS plugin reports "Unable to load AWS credentials"</td><td>No explicit keys and no instance profile available</td><td>Either supply access/secret keys as a CodeBuild Credentials type credential, or run Jenkins on an EC2 instance with an attached IAM role</td></tr>
+            <tr><td>CircleCI API call returns <code>401</code></td><td>Expired or wrong-scope personal token, or using a project token where a personal token is required</td><td>The "Trigger a new pipeline" v2 endpoint requires a personal API token, not a project-scoped one</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ REFERENCE ============ -->
+    <section class="page" id="page-reference">
+      <div class="page-header">
+        <div class="page-kicker">Help</div>
+        <div class="page-title">Plugin Reference Table</div>
+        <div class="page-sub">Every integration in this manual, at a glance</div>
+      </div>
+      <div class="page-content">
+        <table class="data-table">
+          <thead><tr><th>Tool</th><th>Core plugin(s)</th><th>Trigger direction</th><th>Auth artifact needed</th></tr></thead>
+          <tbody>
+            <tr><td>GitHub</td><td><code>github</code></td><td>GitHub → Jenkins (webhook)</td><td>Fine-grained/personal access token with repo + webhook scope</td></tr>
+            <tr><td>GitLab</td><td><code>gitlab-plugin</code></td><td>GitLab → Jenkins (webhook)</td><td>Access token, scope <code>api</code></td></tr>
+            <tr><td>Bitbucket Cloud</td><td><code>bitbucket</code></td><td>Bitbucket → Jenkins (webhook)</td><td>None required for the basic hook</td></tr>
+            <tr><td>Bitbucket Server/DC</td><td><code>atlassian-bitbucket-server-integration</code></td><td>Bitbucket → Jenkins (auto-created webhook)</td><td>Optional Application Link consumer key/secret</td></tr>
+            <tr><td>Docker</td><td><code>docker-workflow</code>, <code>docker-plugin</code></td><td>Jenkins uses Docker directly (not event-driven)</td><td>Docker socket access or registry credentials</td></tr>
+            <tr><td>Kubernetes</td><td><code>kubernetes</code></td><td>Jenkins provisions pods on demand</td><td>In-cluster service account, or kubeconfig Secret file</td></tr>
+            <tr><td>Azure DevOps</td><td>Native service hook (no plugin) or <code>generic-webhook-trigger</code></td><td>Both directions supported</td><td>Jenkins API token; Azure PAT for repo access</td></tr>
+            <tr><td>AWS CodeBuild</td><td><code>aws-codebuild</code></td><td>Jenkins calls out to CodeBuild</td><td>IAM user keys or EC2 instance profile</td></tr>
+            <tr><td>AWS CodePipeline</td><td><code>aws-codepipeline</code></td><td>CodePipeline polls Jenkins (no push)</td><td>IAM user keys or EC2 instance profile</td></tr>
+            <tr><td>CircleCI</td><td>None — REST API both ways</td><td>Either direction, manually wired</td><td>CircleCI personal API token; Jenkins API token</td></tr>
+            <tr><td>SonarQube</td><td><code>sonar</code></td><td>SonarQube → Jenkins (webhook, for quality gate result)</td><td>SonarQube auth token</td></tr>
+            <tr><td>Nexus Repository</td><td><code>nexus-artifact-uploader</code></td><td>Jenkins → Nexus (push artifact)</td><td>Nexus user credentials</td></tr>
+            <tr><td>JFrog Artifactory</td><td><code>artifactory</code></td><td>Jenkins → Artifactory (push artifact + build info)</td><td>Artifactory user credentials</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="doc-footer">Jenkins Across the CI/CD Landscape &nbsp;|&nbsp; July 2026</div>
+
+</main>
+</div>
+
+<script>
+(function () {
+  var copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+  var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.type = 'button';
+    btn.innerHTML = copyIcon + '<span>Copy</span>';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    wrap.appendChild(btn);
+    btn.addEventListener('click', function () {
+      var text = pre.textContent;
+      function showCopied() {
+        btn.innerHTML = checkIcon + '<span>Copied</span>';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          btn.innerHTML = copyIcon + '<span>Copy</span>';
+          btn.classList.remove('copied');
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied).catch(function () { fallbackCopy(text, showCopied); });
+      } else {
+        fallbackCopy(text, showCopied);
+      }
+    });
+  });
+
+  function fallbackCopy(text, onDone) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    onDone();
+  }
+
+  // Sidebar page navigation
+  var navItems = document.querySelectorAll('.nav-item');
+  var pages = document.querySelectorAll('.page');
+  navItems.forEach(function (item) {
+    item.addEventListener('click', function () {
+      var target = item.getAttribute('data-page');
+      navItems.forEach(function (n) { n.classList.remove('active'); });
+      item.classList.add('active');
+      pages.forEach(function (p) {
+        p.classList.toggle('active', p.id === 'page-' + target);
+      });
+      document.querySelector('.main').scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (window.innerWidth <= 860) {
+        document.getElementById('sidebar').classList.remove('open');
+      }
+    });
+  });
+
+  // OS toggle inside the Install page
+  var macBtn = document.getElementById('osBtnMac');
+  var winBtn = document.getElementById('osBtnWin');
+  macBtn.addEventListener('click', function () {
+    document.body.classList.remove('mode-win');
+    document.body.classList.add('mode-mac');
+  });
+  winBtn.addEventListener('click', function () {
+    document.body.classList.remove('mode-mac');
+    document.body.classList.add('mode-win');
+  });
+})();
+</script>
+
+</body>
+</html>
